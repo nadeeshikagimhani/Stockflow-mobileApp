@@ -45,7 +45,7 @@ export const Text = React.memo(
             return {
               ...baseStyle,
               fontSize: 28,
-              fontWeight: '700',
+              fontWeight: '800',
               fontFamily: 'Raleway-SemiBold',
             };
           case 'title':
