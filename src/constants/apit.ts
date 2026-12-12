@@ -1,0 +1,1 @@
+export const BASE_URL = "https://stockflow-reference-backend.vercel.app/api/";

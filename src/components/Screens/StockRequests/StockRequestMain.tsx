@@ -4,7 +4,10 @@ import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
 import { Plus, HistoryIcon } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useStockAPI } from '@/api/StockAPI';
+import { StockSummary } from '@/types/StockSummary';
+import { ActivityIndicator } from 'react-native';
 
 const StockRequestMain = () => {
 
@@ -18,37 +21,59 @@ const StockRequestMain = () => {
     router.push('/PastRequests')
   }, []);
 
-  const cardDetails = [
+  const { fetchStockSummary } = useStockAPI();
+  const [ summary, setSummary ] = useState<StockSummary>({
+    activeProducts: "",
+    remainingStock: "",
+    stockVariance: "",
+    withFdos: "",
+  });
+
+  useEffect(() => {
+    fetchStockSummary().then(data => {
+      setSummary(data.totals)
+    }).catch(err => {
+      console.log("error ", err)
+    })
+  }, [])
+
+  const cardDetails = (summary) ? 
+  [
     {
       title: "Active Products",
-      value: 6,
+      value: summary?.activeProducts,
       description: "Unique SKDS tracked from last month"
     },
     {
       title: "Remaining Stock",
-      value: 200,
+      value: summary?.remainingStock,
       description: "Unique SKDS tracked from last month"
     },
     {
       title: "With FDOs",
-      value: 300,
+      value: summary?.withFdos,
       description: "Unique SKDS tracked from last month"
     },
     {
       title: "Variance",
-      value: 90,
+      value: summary?.stockVariance,
       description: "Unique SKDS tracked from last month"
     }
-  ];
+  ] : [];
   
   return (
     <View style={{ flex: 1, padding: 20}}>
       {/* Cards */}
       <View style={{ gap: 20, flexDirection: 'row', flexWrap: 'wrap'}}>
 
-        {cardDetails.map((index) => (
+        {
+         (cardDetails.length === 0) ?
+         <ActivityIndicator size={30}/>
+         :
+         cardDetails.map((index) => (
           <OverviewCard key={index.title} {...index}/>
-        ))}
+        ))
+        }
 
       </View>
 

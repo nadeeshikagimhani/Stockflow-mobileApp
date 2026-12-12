@@ -1,35 +1,64 @@
-import React, { useState } from 'react'
-import { Picker } from '@/components/ui/picker'
-import { View } from '@/components/ui/view';
-import { Text } from '@/components/ui/text';
-import { WARE_HOUSES } from '@/constants/mock-data';
-import { DatePicker } from '@/components/ui/date-picker';
-import { useColor } from '@/hooks/useColor';
-import { Button } from '@/components/ui/button';
-import { Plus, SaveCheck } from 'lucide-react-native';
-import { Input } from '@/components/ui/input';
+import { useEffect, useMemo, useState } from "react";
+import { useWarehouseAPI } from "@/api/WarehouseAPI";
+import { useProductAPI } from "@/api/ProductAPI";
+import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Input } from "@/components/ui/input";
+import { Picker } from "@/components/ui/picker";
+import { Text } from "@/components/ui/text";
+import { View } from "@/components/ui/view";
+import { useColor } from "@/hooks/useColor";
+import { Warehouses } from "@/types/Warehouses";
+import { Plus, SaveCheck } from "lucide-react-native";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
+import { useAppDispatch, useAppSelecter } from "@/redux/store";
+import { setAllProducts } from "@/redux/slices/ProductSlice";
+import AddItemPanel from "./AddItemPanel";
 
 const NewRequestMain = () => {
 
-  const [value, setValue] = useState<string>('');
+  const dispatch = useAppDispatch();
+
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
   const border = useColor('border')
 
-  const options = WARE_HOUSES.map((index)=>(
-    {
-      label: index.name,
-      value: index.id+""
-    }
-  ));
+  const { fetchWarehouses } = useWarehouseAPI();
+  const { fetchProducts } = useProductAPI();
+  const [ warehouses, setWarehouses ] = useState<Warehouses[]>();
+  const [ selectedWarehouseCode, setSelectedWarehouseCode ] = useState<string>('');
+
+  //Access data from redux
+  const allProducts = useAppSelecter((state)=> state.Product.allProducts)
+  const addedProducts = useAppSelecter((state)=> state.Product.addedProducts);
+
+  useEffect(() => {
+    fetchWarehouses().then(data => {
+        setWarehouses(data);
+      })
+
+    fetchProducts().then(data => {
+      dispatch(setAllProducts(data))
+    })
+
+  }, []);
+
+  const WarehouseOptions = useMemo(()=>
+    (warehouses) ? warehouses.map(index => (
+      {
+        label: index.name,
+        value: index.code+""
+      }
+    )) : []
+  , [warehouses])
   
   return (
     <View style={{ padding: 20, gap: 20}}>
       <Text>Warehouse *</Text>
       <Picker
       style={{ marginBottom: 10}}
-      options={options}
-      value={value}
-      onValueChange={setValue}
+      options={WarehouseOptions}
+      value={selectedWarehouseCode}
+      onValueChange={setSelectedWarehouseCode}
       placeholder='Select the warehouse'
     />
 
@@ -48,10 +77,26 @@ const NewRequestMain = () => {
         borderWidth: 1,
         borderColor: border,
         padding: 10}}>
+        {addedProducts.length == 0 ?
         <Text>No items are added</Text>
+         : addedProducts.map(pr => 
+          <Text key={pr.id}>
+            {allProducts.find(p => p.id == pr.id)?.name + "  ---->  " + pr.qty}
+          </Text>
+      )}
       </View>
 
-    <Button style={{ marginBottom: 10}} icon={Plus}>Add</Button>
+      {
+        selectedWarehouseCode &&
+        <Popover>
+        <PopoverTrigger asChild>
+          <Button style={{ marginBottom: 10}} icon={Plus}>Add</Button>
+        </PopoverTrigger>
+        <AddItemPanel warehouseId={selectedWarehouseCode}/>
+      </Popover>
+      }
+
+    
     <Text>Note</Text>
     <Input type="textarea" placeholder="Add any information relevant to this stock request" />
     <Button variant="success" icon={SaveCheck}>Save</Button>

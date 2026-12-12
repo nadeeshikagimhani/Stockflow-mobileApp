@@ -5,7 +5,7 @@ import { windowWidth } from '@/constants/dimentions'
 
 type Props = {
   title: string,
-  value: number,
+  value: string,
   description: string
 }
 

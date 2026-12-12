@@ -41,7 +41,9 @@
             "./assets/fonts/Raleway-SemiBold.ttf"
           ]
         }
-      ]
+      ],
+      "@clerk/expo",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
