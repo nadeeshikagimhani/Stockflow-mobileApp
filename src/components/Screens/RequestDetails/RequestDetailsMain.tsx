@@ -79,6 +79,26 @@ const RequestDetailsMain = () => {
      <CardContainer>
       <LabelContainer label="Request Note" value={(requestItem.note) ? requestItem.note : "-"} valueStyle={{ fontSize: 16}}/>
      </CardContainer>
+
+     <CardContainer>
+      <Text style={{ marginBottom: 10, fontWeight: 800, borderBottomWidth: 1, borderColor: '#3E3E3E', paddingBottom: 10}}>Product List</Text>
+      <View>
+        {
+          requestItem.products.map(pro =>
+            <View key={pro.sku} style={{ marginBottom:20, flexDirection:'row', justifyContent:'space-between' }}>
+              <View>
+                <Text style={{ color: '#969696'}}>{pro.sku}</Text>
+                <Text>{pro.name}</Text>
+              </View>
+              <View>
+                <Text style={{ color: '#969696', fontSize: 12}}>Requested Qty</Text>
+                <Text style={{ fontSize: 22, textAlign: 'right'}}>{pro.requested}</Text>
+              </View>
+            </View>
+          )
+        }
+      </View>
+     </CardContainer>
     </View>
   )
 }

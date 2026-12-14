@@ -1,14 +1,35 @@
+import { ActiveDistribution, useDistributionAPI } from "@/api/DistributionAPI";
+import StatusBadge from "@/components/common/StatusBadge";
 import DistributionNumberCard from "@/components/ui/DistributionNumberCard";
 import { ScrollView } from "@/components/ui/scroll-view";
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useColor } from "@/hooks/useColor";
 import { Plus, Truck } from "lucide-react-native";
+import { useEffect, useState } from "react";
 import { TouchableOpacity } from "react-native";
+import dayjs from 'dayjs';
+import { useStockAPI } from "@/api/StockAPI";
 
 const DistributionsMain = () => {
 
   const bg = useColor('card');
+
+  const {getActiveDistributionRun} = useDistributionAPI();
+  const {fetchStockRequest} = useStockAPI();
+
+  const [ currentDisribution, setCurrentDistribution ] = useState<ActiveDistribution>();
+  const [ issuedDate, setIssuedDate ] = useState<string>();
+ 
+  useEffect(() => {
+    getActiveDistributionRun().then(data => {
+      console.log('distribution data :', data)
+      setCurrentDistribution(data);
+      fetchStockRequest(data.requestId).then(dt => {
+        setIssuedDate(dayjs(dt.requestedAt).format("YYYY MMM DD"))
+      })
+    })
+  },[])
 
 
   return (
@@ -44,30 +65,14 @@ const DistributionsMain = () => {
 
             <View>
               <View style={{ flexDirection:'row', gap: 10, alignItems: 'center', flexWrap: 'wrap',}}>
-                <Text style={{ fontSize:25, fontWeight:800}}>RUN-0101</Text>
+                <Text style={{ fontSize:25, fontWeight:800}}>RUN-{currentDisribution?.id}</Text>
 
-                <View
-                  style={{
-                    backgroundColor: '#183E0D',
-                    borderColor: '#49A130',
-                    borderWidth: 1,
-                    paddingVertical: 6,
-                    paddingHorizontal: 15,
-                    borderRadius: 100,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: '#94CD84',
-                      fontSize: 14,
-                      lineHeight: 18,
-                    }}>
-                      Complete
-                  </Text>
-                </View>
+                <Text>
+                    <StatusBadge ShowStatus={currentDisribution?.status ?? "no status"}/>
+                </Text>
               </View>
               <View style={{ width: '90%' }}>
-                <Text style={{ fontSize:17, color:'#CBCBCB'}}>Request : REQ-001 - Colombo Central Warehouse</Text>
+                <Text style={{ fontSize:17, color:'#CBCBCB'}}>Request : REQ-{currentDisribution?.requestId} - {currentDisribution?.warehouse.name}</Text>
               </View>
             </View>
           </View>
@@ -75,13 +80,13 @@ const DistributionsMain = () => {
            {/* Details with numbers */}
 
           <View style={{ flexDirection: 'row'}}>
-            <DistributionNumberCard title="Collected" number={90} borderRight borderBottom />
-            <DistributionNumberCard title="Delivered" number={0} borderRight={false} borderBottom/>
+            <DistributionNumberCard title="Collected" number={currentDisribution?.metrics.collectedUnits ?? 0} borderRight borderBottom />
+            <DistributionNumberCard title="Delivered" number={currentDisribution?.metrics.deliveredUnits ?? 0} borderRight={false} borderBottom/>
           </View>
 
           <View style={{ flexDirection: 'row'}}>
-            <DistributionNumberCard title="Collected" number={90} borderRight borderBottom={false}/>
-            <DistributionNumberCard title="Delivered" number={0} borderRight={false} borderBottom={false}/>
+            <DistributionNumberCard title="Remaining" number={currentDisribution?.metrics.remainingUnits ?? 0} borderRight borderBottom={false}/>
+            <DistributionNumberCard title="Outlets Visited" number={currentDisribution?.metrics.deliveryVisits ?? 0} borderRight={false} borderBottom={false}/>
           </View>
 
            {/* bottom details */}
@@ -89,15 +94,15 @@ const DistributionsMain = () => {
            <View style={{ padding:20, gap:5, borderTopWidth:1, borderColor: "#434343"}}>
              <View style={{ flexDirection: 'row', justifyContent: 'space-between'}}>
               <Text style={{ color: 'gray'}}>Issued</Text>
-              <Text>6 Aug 2026</Text>
+              <Text>{issuedDate}</Text>
              </View>
              <View style={{ flexDirection: 'row', justifyContent: 'space-between'}}>
               <Text style={{ color: 'gray'}}>Collected</Text>
-              <Text>10 Aug 2026, 14:20</Text>
+              <Text>{dayjs(currentDisribution?.collectedAt).format("YYYY MMM DD, hh:mm")}</Text>
              </View>
              <View style={{ flexDirection: 'row', justifyContent: 'space-between'}}>
               <Text style={{ color: 'gray'}}>Route</Text>
-              <Text>Colombo North</Text>
+              <Text>{currentDisribution?.route}</Text>
              </View>
            </View>
             
