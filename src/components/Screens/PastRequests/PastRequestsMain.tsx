@@ -1,21 +1,31 @@
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
-import { Image } from "expo-image"
 import { FlatList } from "react-native"
 import RequestItem from "./RequestItem"
-import { MockRequests } from "@/constants/mock-data"
+import { useEffect, useState } from "react"
+import { PastStockRequests, useStockAPI } from "@/api/StockAPI"
 
 const PastRequestsMain = () => {
+
+  const {fetchPastStockRequests} = useStockAPI();
+
+  const [ pastRequests, setPastRequests ] = useState<PastStockRequests[]>([]);
+
+  useEffect(()=>{
+    fetchPastStockRequests().then(data =>{
+      setPastRequests(data);
+    })
+  })
 
   return (
     <View>
       <FlatList
-        style={{ marginTop: 30}}
-        data={MockRequests}
+        style={{ marginTop: 30, marginBottom:80}}
+        data={pastRequests}
         renderItem={({ index, item }) =>
           <RequestItem request={item}/>
         }
-        keyExtractor={(item)=>item.id}
+        // keyExtractor={(item)=>item.id}
         ItemSeparatorComponent={()=> <View style={{ height: 15}}></View>}
       />
 

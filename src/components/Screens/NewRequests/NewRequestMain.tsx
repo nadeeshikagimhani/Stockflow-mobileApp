@@ -1,18 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
-import { useWarehouseAPI } from "@/api/WarehouseAPI";
 import { useProductAPI } from "@/api/ProductAPI";
+import { useStockAPI } from "@/api/StockAPI";
+import { useWarehouseAPI } from "@/api/WarehouseAPI";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Picker } from "@/components/ui/picker";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import { Text } from "@/components/ui/text";
 import { View } from "@/components/ui/view";
 import { useColor } from "@/hooks/useColor";
-import { Warehouses } from "@/types/Warehouses";
-import { Plus, SaveCheck } from "lucide-react-native";
-import { Popover, PopoverTrigger } from "@/components/ui/popover";
+import { setAddedProducts, setAllProducts } from "@/redux/slices/ProductSlice";
 import { useAppDispatch, useAppSelecter } from "@/redux/store";
-import { setAllProducts } from "@/redux/slices/ProductSlice";
+import { Warehouses } from "@/types/Warehouses";
+import dayjs from 'dayjs';
+import {  Delete, Plus, SaveCheck } from "lucide-react-native";
+import { useEffect, useMemo, useState } from "react";
+import { Alert } from "react-native";
 import AddItemPanel from "./AddItemPanel";
 
 const NewRequestMain = () => {
@@ -20,12 +23,17 @@ const NewRequestMain = () => {
   const dispatch = useAppDispatch();
 
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
+  const [ note, setNote ] = useState<string>('');
   const border = useColor('border')
 
+  // warehouse access
   const { fetchWarehouses } = useWarehouseAPI();
   const { fetchProducts } = useProductAPI();
+  const { saveNewStockRequest } = useStockAPI();
   const [ warehouses, setWarehouses ] = useState<Warehouses[]>();
   const [ selectedWarehouseCode, setSelectedWarehouseCode ] = useState<string>('');
+
+  const [ saving, setSaving ] = useState<boolean>(false);
 
   //Access data from redux
   const allProducts = useAppSelecter((state)=> state.Product.allProducts)
@@ -49,7 +57,39 @@ const NewRequestMain = () => {
         value: index.code+""
       }
     )) : []
-  , [warehouses])
+  , [warehouses]);
+
+  const saveRequest = () => {
+    setSaving(true);
+    saveNewStockRequest({
+      warehouseCode: selectedWarehouseCode,
+      products: addedProducts.map( p => ({
+        productId: parseInt(p.id),
+        quantity: p.qty
+      })),
+      note,
+      plannedDate: dayjs(selectedDate).format("YYYY-MM-DD")
+    }).then( d => {
+      setSaving(false);
+      Alert.alert("Saved", "Successful");
+    }).catch( e => {
+      setSaving(false);
+      console.log("Actual error:", e);
+      console.log("Error message:", e.message);
+
+      Alert.alert("Error", e.message || "Unsuccessful");
+    })
+  }
+
+  const removeItem = (id:string) => {
+
+    dispatch(setAddedProducts(
+      [
+        ...addedProducts.filter(p => p.id != id)
+      ]
+    ))
+
+  }
   
   return (
     <View style={{ padding: 20, gap: 20}}>
@@ -80,9 +120,12 @@ const NewRequestMain = () => {
         {addedProducts.length == 0 ?
         <Text>No items are added</Text>
          : addedProducts.map(pr => 
-          <Text key={pr.id}>
+          <View key={pr.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding:5}}>
+            <Text>
             {allProducts.find(p => p.id == pr.id)?.name + "  ---->  " + pr.qty}
-          </Text>
+            </Text>
+            <Button icon={Delete} onPress={()=> {removeItem(pr.id)}} size="sm"/>
+          </View>
       )}
       </View>
 
@@ -98,8 +141,16 @@ const NewRequestMain = () => {
 
     
     <Text>Note</Text>
-    <Input type="textarea" placeholder="Add any information relevant to this stock request" />
-    <Button variant="success" icon={SaveCheck}>Save</Button>
+    <Input type="textarea" onChangeText={setNote} placeholder="Add any information relevant to this stock request" />
+
+    <Button 
+      variant="success" 
+      icon={SaveCheck} 
+      onPress={saveRequest}
+      disabled={saving}
+      loading={saving}>
+        Save
+    </Button>
     </View>
   )
 }

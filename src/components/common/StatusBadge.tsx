@@ -5,43 +5,43 @@ const StatusBadge = ({ ShowStatus }: { ShowStatus: string }) => {
 
   const getStatusStyle = () => {
     switch(ShowStatus){
-      case 'Approved':
+      case 'approved':
         return {
           backgroundColor: '#183E0D',
           borderColor: '#49A130',
           color: '#94CD84',
         };
-      case 'Pending' :
+      case 'pending' :
         return {
           backgroundColor: '#353315',
           borderColor: '#FCF008',
           color: '#E6E073',
         };
-      case 'Rejected' :
+      case 'rejected' :
         return {
           backgroundColor: '#2E0505',
           borderColor: '#ED080C',
           color: '#EB7B7D',
         };
-      case 'Completed' :
+      case 'closed' :
         return {
           backgroundColor: '#480D37',
           borderColor: '#88326F',
           color: '#D291BF',
         };
-      case 'In Progress' :
+      case 'in_progress' :
         return {
           backgroundColor: '#091B3D',
           borderColor: '#244279',
           color: '#85A1D5',
         };
-      case 'Not Started' :
+      case 'not started' :
         return {
           backgroundColor: '#2E0505',
           borderColor: '#ED080C',
           color: '#EB7B7D',
         };
-      case 'Scheduled' :
+      case 'scheduled' :
         return {
           backgroundColor: '#4F260C',
           borderColor: '#8F542F',
@@ -49,8 +49,8 @@ const StatusBadge = ({ ShowStatus }: { ShowStatus: string }) => {
         };
       default :
         return {
-          backgroundColor: '#580707',
-          borderColor: '#999999',
+          backgroundColor: 'transparent',
+          borderColor: 'gray',
           color: '#666666',
         };
       }

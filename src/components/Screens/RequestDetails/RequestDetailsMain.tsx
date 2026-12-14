@@ -1,18 +1,33 @@
 import { View } from "@/components/ui/view"
 import { Text } from "@/components/ui/text"
 import { useLocalSearchParams } from "expo-router"
-import { MockRequests } from "@/constants/mock-data";
 import StatusBadge from "@/components/common/StatusBadge";
 import { useColor } from "@/hooks/useColor";
 import CardContainer from "@/components/ui/CardContainer";
 import LabelContainer from "@/components/ui/LabelContainer";
+import { useEffect, useState } from "react";
+import { PastStockRequests, useStockAPI } from "@/api/StockAPI";
+import dayjs from 'dayjs';
 
 const RequestDetailsMain = () => {
 
   const bg = useColor('card');
 
+  const {fetchStockRequest} = useStockAPI();
+
+  const [ requestItem, setRequestItem ] = useState<PastStockRequests>();
+
   const paramsID:any = useLocalSearchParams();
-  const requestItem = MockRequests.find( item => item.id === paramsID.reqID);
+
+  useEffect(()=>{
+    if(paramsID.reqID){
+      fetchStockRequest(paramsID.reqID).then(data => {
+        console.log(data)
+        setRequestItem(data);
+      })
+    }
+  },[])
+
   if(!requestItem) 
     return 
     <Text style={{ fontSize: 25, color:'white'}}>
@@ -26,7 +41,7 @@ const RequestDetailsMain = () => {
       {/* Details */}
       <View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between'}}>
-          <Text style={{ color: 'darkorange', fontWeight: 'bold', fontSize: 25 }}>{requestItem.id}</Text>
+          <Text style={{ color: 'darkorange', fontWeight: 'bold', fontSize: 25 }}>{"REQ-"+requestItem.id}</Text>
           <Text>
               <StatusBadge ShowStatus={requestItem.status}/>
           </Text>
@@ -36,28 +51,28 @@ const RequestDetailsMain = () => {
      </CardContainer>
 
      <CardContainer>
-        <LabelContainer label="Warehoue" value={requestItem.warehouse}/>
+        <LabelContainer label="Warehoue" value={requestItem.warehouse.name}/>
 
         <View style={{ flexDirection: 'row', marginTop: 20}}>
           <View style={{ flex: 1 }}>
-            <LabelContainer label="Request Date" value={requestItem.requestDate}/>
+            <LabelContainer label="Request Date" value={dayjs(requestItem.requestedAt).format("YYYY-MM-DD")}/>
           </View>
           <View style={{ flex: 1 }}>
-            <LabelContainer label="Decision Date" value={(requestItem.decisionDate) ? requestItem.decisionDate : "-"}/>
+            <LabelContainer label="Decision Date" value={(requestItem.plannedDate) ? dayjs(requestItem.plannedDate).format("YYYY-MM-DD") : "-"}/>
           </View>
         </View>
 
         <View style={{ flexDirection: 'row', marginTop: 20}}>
           <View style={{ flex: 1 }}>
-            <LabelContainer label="Decided by" value={(requestItem.decidedBy) ? requestItem.decidedBy : "-"}/>
+            <LabelContainer label="Decided by" value={requestItem.decidedBy?.name ?? "-"}/>
           </View>
           <View style={{ flex: 1 }}>
-            <LabelContainer label="Destribution Run" value={(requestItem.destributionRun) ? requestItem.destributionRun : "-"}/>
+            <LabelContainer label="Destribution Run" value={requestItem.run?.status ?? "Not assigned"}/>
           </View>
         </View>
         <View style={{ marginTop: 20}}>
         <Text style={{ fontSize: 15, color: 'gray', marginBottom: 10}}>Run Status</Text>
-        <Text style={{ fontSize: 20, color: 'white'}}><StatusBadge ShowStatus={requestItem.runStatus}/></Text>
+        <Text><StatusBadge ShowStatus={requestItem.runStatus ? requestItem.runStatus : "no status yet"}/></Text>
       </View>
      </CardContainer>
 
